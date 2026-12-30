@@ -5,13 +5,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../servidor/usb.js'), 'utf8');
 const settle = () => new Promise(resolve => setImmediate(resolve));
-function run(response, hidden = false) {
+function run(response, hidden = false, hostname = "localhost") {
   const ids = ['usb-label', 'usb-title', 'usb-message', 'usb-action', 'usb-network', 'retry', 'signin', 'upgrade', 'freshness'];
   const elements = Object.fromEntries(ids.map(id => [id, {textContent: '', hidden: true, disabled: false, listeners: {}, addEventListener(type, callback) {this.listeners[type] = callback;}}]));
   const panel = {dataset: {}, classList: {add() {}, remove() {}}};
   const document = {hidden, listeners: {}, querySelector: () => panel, getElementById: id => elements[id], addEventListener(type, callback) {this.listeners[type] = callback;}};
   const requests = []; const timers = new Map(); let nextTimer = 0;
-  const context = {document, window: {matchMedia: () => ({matches: false}), addEventListener() {}}, navigator: {onLine: true}, AbortController, Date, Object, Error, Number, clearTimeout(id) {timers.delete(id);}, setTimeout(callback, delay) {const id = ++nextTimer; timers.set(id, {callback, delay}); return id;}, requestAnimationFrame: callback => callback(), fetch(url, options) {requests.push({url, options}); return typeof response === 'function' ? response() : Promise.resolve(response);}};
+  const context = {document, window: {location: {hostname}, matchMedia: () => ({matches: false}), addEventListener() {}}, navigator: {onLine: true}, AbortController, Date, Object, Error, Number, clearTimeout(id) {timers.delete(id);}, setTimeout(callback, delay) {const id = ++nextTimer; timers.set(id, {callback, delay}); return id;}, requestAnimationFrame: callback => callback(), fetch(url, options) {requests.push({url, options}); return typeof response === 'function' ? response() : Promise.resolve(response);}};
   vm.runInNewContext(source, context);
   return {elements, panel, document, requests, timers};
 }
@@ -67,4 +67,13 @@ test('does not show green ready from malformed payloads', async () => {
 test('server-calculated age is used despite browser clock skew', async () => {
   const view = run({ok: true, status: 200, json: async () => snapshot({CheckedUtc: '2020-01-01T00:00:00Z', AgeSeconds: 2})}); await settle();
   assert.equal(view.panel.dataset.state, 'no_device');
+});
+
+test('public mirror never polls for private device status', async () => {
+  const view = run(null, false, 'photos.inhousenotes.com'); await settle();
+  assert.equal(view.requests.length, 0);
+  assert.equal(view.panel.dataset.state, 'mirror');
+  assert.equal(view.elements.retry.hidden, true);
+  assert.equal(view.elements.signin.hidden, false);
+  assert.equal(view.elements.signin.href, 'https://fotos.miguelcoxcaballero.com/descargas/servidor/');
 });

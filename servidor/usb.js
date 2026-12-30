@@ -18,6 +18,16 @@
       requestAnimationFrame(() => panel.classList.add('state-changed'));
     }
   }
+  // The static mirror has no local manager endpoint and cannot inspect a PC.
+  if (['photos.inhousenotes.com', 'miguelcoxcaballero.github.io'].includes(window.location?.hostname)) {
+    render('mirror', 'Comprueba el cable en tu servidor', 'El gestor de Windows detecta el móvil. Abre el panel de tu servidor para ver el estado en directo.', '');
+    elements.retry.hidden = true;
+    elements.signin.href = 'https://fotos.miguelcoxcaballero.com/descargas/servidor/';
+    elements.signin.textContent = 'Abrir el panel USB ↗';
+    elements.signin.hidden = false;
+    text('freshness', '');
+    return;
+  }
   async function refresh() {
     if (busy || document.hidden) return;
     clearTimeout(timer); busy = true;
@@ -33,7 +43,7 @@
         render('login', 'Inicia sesión para ver el PC', 'Este estado pertenece al ordenador del servidor. Solo su administrador puede consultarlo.', 'Usa tu cuenta habitual; esta página no pide ni guarda contraseñas.');
         elements.signin.hidden = false;
       } else if (response.status === 404) {
-        render('unavailable', 'Actualiza el gestor de Windows', 'Esta instalación todavía no ofrece la detección USB en directo.', 'Instala la versión 1.2.16 o posterior y mantén el gestor abierto en el PC. La biblioteca seguirá en su sitio.');
+        render('unavailable', 'Actualiza el gestor de Windows', 'Esta instalación todavía no ofrece la detección USB en directo.', 'Instala la versión publicada del gestor y mantenlo abierto en el PC. La biblioteca seguirá en su sitio.');
         elements.upgrade.hidden = false;
       } else if (!response.ok) {
         throw new Error('manager_unavailable');

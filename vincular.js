@@ -14,10 +14,10 @@
     Array.from(params).length === 2;
   const open = document.getElementById('open-app');
   const intro = document.getElementById('intro');
-  const help = document.getElementById('help');
+  const title = document.getElementById('title');
   if (!valid) {
-    intro.textContent = 'Este enlace de vinculación no es válido o ya no incluye un código. Genera uno nuevo en «Conectar móvil» en el ordenador.';
-    help.textContent = 'Si ya tienes Inhouse Photos, también puedes abrirla y escanear un QR nuevo desde la pantalla de inicio.';
+    title.textContent = 'Vuelve a escanear el QR';
+    intro.textContent = 'En el PC, pulsa «Conectar móvil» para generar otro código.';
     return;
   }
   open.href = 'inhousephotos://vincular?origin=' + encodeURIComponent(server.origin) +

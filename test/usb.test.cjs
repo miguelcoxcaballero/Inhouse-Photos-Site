@@ -77,3 +77,20 @@ test('public mirror never polls for private device status', async () => {
   assert.equal(view.elements.signin.hidden, false);
   assert.equal(view.elements.signin.href, 'https://fotos.miguelcoxcaballero.com/descargas/servidor/');
 });
+test('a slow response from a hidden page cannot replace a fresh ready state', async () => {
+  let finish; let n=0;
+  const view=run(async()=>({ok:true,status:200,json:()=>++n===1?new Promise(resolve=>{finish=resolve}):snapshot({State:'ready',Connected:true,NetworkReady:true,Title:'Listo'})}));
+  await settle();
+  view.document.hidden=true;
+  view.document.listeners.visibilitychange();
+  assert.equal(view.requests[0].options.signal.aborted,true);
+  view.document.hidden=false;
+  view.document.listeners.visibilitychange();
+  await settle();
+  assert.equal(view.panel.dataset.state,'ready');
+  finish(snapshot());
+  await settle();
+  assert.equal(view.elements['usb-title'].textContent,'Listo');
+  assert.equal(view.requests.length,2);
+  assert.equal(view.timers.size,1);
+});
